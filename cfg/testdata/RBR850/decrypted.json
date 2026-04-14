@@ -1,0 +1,36 @@
+{
+    "metadata": {
+        "header_offset": 0,
+        "stated_magic": 16909060,
+        "real_magic": 16909060,
+        "rng": "rbr850",
+        "raw_prefix": "3q2+7wECAwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    },
+    "config": {
+        "system.hostname": "orbi-fixture",
+        "system.led.behavior": "blink",
+        "system.ntp.manual_ntp_server": "",
+        "lan.global.ip_addr": "192.168.1.1",
+        "lan.dhcps.start_ip_addr": "192.168.1.2",
+        "lan.dhcps.end_ip_addr": "192.168.1.254",
+        "wan.config.fixed_mac_addr": "",
+        "wan.pppoe.fixed_dns_addr1": "",
+        "wan.pppoe.fixed_dns_addr2": "",
+        "wan_unit": "0",
+        "radio1.hwmode": "11axg",
+        "radio1.vap0.ssid": "FixtureWiFi-2G",
+        "radio2.hwmode": "11axa",
+        "radio2.vap0.ssid": "FixtureWiFi-5G",
+        "radio3.vap1.rts": "64",
+        "wlan_acl_dev0": "",
+        "wla_ssid": "FixtureWiFi",
+        "wlg_ssid": "FixtureWiFi",
+        "wla_secu_type": "WPA3-Personal",
+        "wla_mode": "mixed",
+        "debug_httpd_auto_bring_up": "0",
+        "ipv6.auto_config.fixed_dns_addr1": "",
+        "ipv6.auto_config.fixed_dns_addr2": "",
+        "gui_check_enable": "1",
+        "tmpp": "abc=def"
+    }
+}

@@ -93,3 +93,11 @@ This section is for those curious about how Netgear implemented config encryptio
 
 Configuration backups and restores are handled by the `/bin/datalib` program. When creating a backup, `datalib` encrypts the raw key-value pairs of the router's configuration using a [XOR cipher](https://en.wikipedia.org/wiki/XOR_cipher). It generates the keystream by seeding uClibc's (musl libc's on more recent devices) [`rand(3)`](https://man7.org/linux/man-pages/man3/rand.3.html) implementation with a hardcoded integer and successively calling `rand()` for every 4 bytes of the plaintext. The seed value is also included in the header of the encrypted backup, giving end users all the information they need to decrypt it.
 
+### RBR850
+
+The RBR850 (firmware V7.2.x) uses a different scheme, reversed from `/usr/sbin/httpd`. The backup file is always exactly 131096 bytes: a 24-byte big-endian header followed by a 131072-byte body. The entire buffer (header included) is DES-ECB encrypted in 8-byte blocks, with a **different key per block**. Keys are derived from a rolling 32-bit counter seeded at `0x72677456` (`"Ntgr"` LE + 8) and the constant string `"NtgrBak\0"`, incremented by 8 per block. The header contains a 16-bit IP-style checksum over the plaintext (self-validating to `0xffff`), a magic value derived from the device's HW version, and a version field.
+
+The decrypted body carries a small firmware-internal prefix (32 bytes) before the key=value region and trailing `0xff` NAND-erase padding. orbicfg preserves the prefix verbatim in a new `raw_prefix` metadata field so re-encrypted backups are byte-compatible with the device; the suffix is reconstructed from the fixed file size. The `raw_prefix` field is only populated for RBR850 and is safe to ignore for other devices.
+
+Since the RBR850 header is itself ciphertext, orbicfg dispatches to this code path by file size (131096 bytes) rather than a plaintext magic lookup.
+

@@ -71,6 +71,13 @@ type Metadata struct {
 
 	// The rand(3) implementation to use. Can be 'uclibc' or 'musl'
 	Rng string `json:"rng"`
+
+	// RawPrefix holds device-specific binary bytes that precede the key=value
+	// region of the plaintext body. Currently only populated for RBR850, whose
+	// decrypted body starts with a small firmware-internal header. Encrypt
+	// restores these bytes verbatim so a re-encrypted backup is byte-compatible
+	// with the device. Ignored by devices whose body is pure key=value pairs.
+	RawPrefix []byte `json:"raw_prefix,omitempty"`
 }
 
 type wrapper struct {
@@ -80,6 +87,13 @@ type wrapper struct {
 }
 
 func Decrypt(encryptedConfig []byte) (header *Header, configBytes []byte, metadata *Metadata, err error) {
+	// RBR850 uses an entirely different cipher (DES-ECB with a rolling per-block key)
+	// and its header is ciphertext, so we cannot peek at a magic value to dispatch.
+	// The file is always exactly rbr850FileSize bytes; no other device is.
+	if len(encryptedConfig) == rbr850FileSize && !bytes.HasPrefix(encryptedConfig, []byte(tarMarker)) {
+		return decryptRBR850(encryptedConfig)
+	}
+
 	var offset uint64 = 0
 	if bytes.HasPrefix(encryptedConfig, []byte(tarMarker)) {
 		if len(encryptedConfig) <= configOffsetAfterTar {
@@ -126,6 +140,10 @@ func Decrypt(encryptedConfig []byte) (header *Header, configBytes []byte, metada
 }
 
 func Encrypt(configBytes []byte, metadata *Metadata) ([]byte, error) {
+	if metadata != nil && metadata.Rng == RngRBR850 {
+		return encryptRBR850(configBytes, metadata)
+	}
+
 	if len(configBytes) == 0 {
 		return nil, errors.New("config is empty")
 	}
@@ -194,9 +212,11 @@ func ToJSON(configBytes []byte, metadata *Metadata, raw bool) (wrapperJSON []byt
 				continue
 			}
 
-			mapping := bytes.Split(entry, []byte{'='})
+			// Values can legitimately contain '=' (e.g. random tokens), so split
+			// only on the first '='. An entry without any '=' is a hard error.
+			mapping := bytes.SplitN(entry, []byte{'='}, 2)
 			if len(mapping) != 2 {
-				return nil, errors.New("missing or improper '=' separator in config entry")
+				return nil, errors.New("missing '=' separator in config entry")
 			}
 			key := string(mapping[0])
 			value := string(mapping[1])

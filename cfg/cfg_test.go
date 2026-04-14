@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-var devices = []string{"RBR50", "RBR760"}
+var devices = []string{"RBR50", "RBR760", "RBR850"}
 
 const (
 	testDataDir                = "testdata"
@@ -117,6 +117,13 @@ func TestEncryptDecrypt(t *testing.T) {
 
 func TestChecksum(t *testing.T) {
 	for _, d := range devices {
+		// RBR850 uses a different cipher, a different checksum algorithm, and
+		// an encrypted header — so this XOR-cipher-specific test (which splices
+		// plaintext Header.Bytes() into the ciphertext) doesn't apply. RBR850
+		// checksum coverage lives in cfg/rbr850_test.go.
+		if d == "RBR850" {
+			continue
+		}
 		encryptedConfig, err := os.ReadFile(filepath.Join(testDataDir, d, encryptedConfigFile))
 		assert.NoError(t, err)
 
